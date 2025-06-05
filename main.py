@@ -12,7 +12,6 @@ from models.customer import Customer
 from models.exceptions import InvalidInputError, NotEnoughFundsError, ShopError
 from models.transaction import Transaction
 from services.factory import payment_factory
-from services.state_machine import SelectingState
 from services.utils import load_products, load_services
 
 
