@@ -19,9 +19,8 @@ class ShopController:
         self.view.show_message("[7] Удалить товар/услугу из корзины")
         self.view.show_message("[8] Перейти к оплате")
         self.view.show_message("[0] Выйти")
-        return Prompt.ask(
-            "Выберите действие",
-            choices=["1", "2", "3", "4", "5", "6", "7", "8", "0"],
+        return self.view.prompt_action(
+            "Выберите действие", choices=["1", "2", "3", "4", "5", "6", "7", "8", "0"]
         )
 
     def run(self):
@@ -60,10 +59,13 @@ class ShopController:
     def handle_add_to_cart(self):
         self.view.show_products(self.model.products)
         try:
-            idx = IntPrompt.ask("Введите номер товара для добавления", default=1) - 1
+            idx = (
+                self.view.prompt_int("Введите номер товара для добавления", default=1)
+                - 1
+            )
             product = self.model.products[idx]
             if getattr(product, "requires_weighing", False):
-                weight = IntPrompt.ask(
+                weight = self.view.prompt_int(
                     f"Введите вес для {product.name} (кг, доступно: {product.quantity})",
                     default=1,
                 )
@@ -82,7 +84,10 @@ class ShopController:
     def handle_add_service_to_cart(self):
         self.view.show_services(self.model.services)
         try:
-            idx = IntPrompt.ask("Введите номер услуги для добавления", default=1) - 1
+            idx = (
+                self.view.prompt_int("Введите номер услуги для добавления", default=1)
+                - 1
+            )
             self.model.add_service_to_cart(idx)
             self.view.show_message("[green]Услуга добавлена в корзину[/green]")
         except ShopError as e:
@@ -93,7 +98,10 @@ class ShopController:
         try:
             if not self.model.cart.items:
                 raise InvalidInputError("Корзина пуста.")
-            idx = IntPrompt.ask("Введите номер позиции для удаления", default=1) - 1
+            idx = (
+                self.view.prompt_int("Введите номер позиции для удаления", default=1)
+                - 1
+            )
             self.model.remove_from_cart(idx)
             self.view.show_message("[green]Позиция удалена из корзины[/green]")
         except ShopError as e:
@@ -119,7 +127,7 @@ class ShopController:
                 self.view.show_message(
                     f"[bold yellow]Осталось оплатить: {left} руб.[/bold yellow]"
                 )
-                method = Prompt.ask(
+                method = self.view.prompt_payment_method(
                     f"Способ оплаты (или 'отмена' для возврата в меню)",
                     choices=["cash", "card", "bonuses", "отмена"],
                 )
@@ -135,13 +143,10 @@ class ShopController:
                     )
                     continue
                 amount = min(left, available)
-                pay = Prompt.ask(
+                pay = self.view.prompt_payment_amount(
                     f"Сколько оплатить {method}? (доступно: {available} руб., 0 — отмена)",
-                    default=str(amount),
-                    show_default=True,
+                    default=amount,
                 )
-                if pay is None or (isinstance(pay, str) and pay.strip() == ""):
-                    pay = str(amount)
                 if pay in ("0", "отмена"):
                     self.view.show_message(
                         "[yellow]Оплата отменена. Вы можете изменить корзину.[/yellow]"
@@ -166,8 +171,8 @@ class ShopController:
                     "[bold green]Покупка успешна![/bold green]", title="Успех"
                 )
             except ShopError as e:
-                self.view.show_panel(f"[red]{e}[/red]", title="Ошибка", style="red")
-            finally:
-                self.model.save_session()
+                self.view.show_panel(
+                    f"[red]Ошибка:[/red] {e}", title="Ошибка", style="red"
+                )
         except Exception as e:
             self.view.show_panel(f"[red]Ошибка:[/red] {e}", title="Ошибка", style="red")

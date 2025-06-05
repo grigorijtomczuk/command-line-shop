@@ -5,6 +5,30 @@ from rich.table import Table
 
 
 class ShopView:
+    def prompt_action(self, prompt, choices):
+        """Показать меню выбора действия."""
+        from rich.prompt import Prompt
+
+        return Prompt.ask(prompt, choices=choices)
+
+    def prompt_int(self, prompt, default=1):
+        """Запросить у пользователя целое число."""
+        from rich.prompt import IntPrompt
+
+        return IntPrompt.ask(prompt, default=default)
+
+    def prompt_payment_method(self, prompt, choices):
+        """Запросить способ оплаты."""
+        from rich.prompt import Prompt
+
+        return Prompt.ask(prompt, choices=choices)
+
+    def prompt_payment_amount(self, prompt, default):
+        """Запросить сумму оплаты (строка, может быть пустой)."""
+        from rich.prompt import Prompt
+
+        return Prompt.ask(prompt, default=str(default))
+
     def __init__(self):
         self.console = Console()
 
@@ -59,5 +83,5 @@ class ShopView:
         else:
             self.console.print(message)
 
-    def show_panel(self, message, title=None, style=None):
+    def show_panel(self, message, title=None, style="none"):
         self.console.print(Panel(message, title=title, style=style))
