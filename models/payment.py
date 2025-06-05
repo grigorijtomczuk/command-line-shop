@@ -1,6 +1,6 @@
 class PaymentMethod:
     def pay(self, amount, customer):
-        raise NotImplementedError()
+        raise NotImplementedError
 
 
 class CashPayment(PaymentMethod):
@@ -21,7 +21,7 @@ class CardPayment(PaymentMethod):
 
 class BonusPayment(PaymentMethod):
     def pay(self, amount, customer):
-        if customer.bonus >= amount:
-            customer.bonus -= amount
+        if customer.bonuses >= amount:
+            customer.bonuses -= amount
             return True
         return False

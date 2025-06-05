@@ -1,13 +1,18 @@
 class Product:
-    def __init__(self, name, price, requires_weighing=False):
+    def __init__(self, name, price_per_unit, requires_weighing=False):
         self.name = name
-        self.price = price
+        self.price_per_unit = price_per_unit
         self.requires_weighing = requires_weighing
-        self.weight = 1  # default weight
+        self.weight = None
 
     def weigh(self, weight):
-        if self.requires_weighing:
-            self.weight = weight
+        if not self.requires_weighing:
+            raise ValueError("This product does not require weighing.")
+        self.weight = weight
 
     def get_total_price(self):
-        return self.price * self.weight
+        if self.requires_weighing:
+            if self.weight is None:
+                raise ValueError("Product must be weighed first.")
+            return round(self.price_per_unit * self.weight, 2)
+        return self.price_per_unit

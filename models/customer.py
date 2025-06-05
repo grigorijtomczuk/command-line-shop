@@ -1,5 +1,6 @@
 class Customer:
-    def __init__(self, cash=0, card=0, bonus=0):
+    def __init__(self, name, cash=0.0, card=0.0, bonuses=0.0):
+        self.name = name
         self.cash = cash
         self.card = card
-        self.bonus = bonus
+        self.bonuses = bonuses
