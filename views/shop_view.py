@@ -5,6 +5,11 @@ from rich.table import Table
 
 
 class ShopView:
+    def prompt_str(self, prompt, default=None):
+        from rich.prompt import Prompt
+
+        return Prompt.ask(prompt, default=default, show_default=default is not None)
+
     def prompt_action(self, prompt, choices):
         """Показать меню выбора действия."""
         from rich.prompt import Prompt

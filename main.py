@@ -7,12 +7,13 @@ from views.shop_view import ShopView
 
 
 def main():
-    model = ShopModel()
     view = ShopView()
+    name = view.prompt_str("Введите имя покупателя", default="Покупатель")
+    model = ShopModel(customer_name=name)
     controller = ShopController(model, view)
     view.console.print(
         Panel(
-            "[bold cyan]Добро пожаловать в магазин CLI![/bold cyan]",
+            f"[bold cyan]Добро пожаловать в наш CLI-магазин, {name}![/bold cyan]",
             box=box.DOUBLE,
             title="Магазин",
         )

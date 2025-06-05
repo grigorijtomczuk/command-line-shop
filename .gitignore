@@ -1,4 +1,4 @@
-.venv
+/.venv
+/data
+/.pytest_cache
 __pycache__
-data/session.json
-.pytest_cache

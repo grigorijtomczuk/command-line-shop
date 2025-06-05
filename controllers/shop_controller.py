@@ -1,8 +1,10 @@
 from models.exceptions import InvalidInputError, ShopError
+from models.shop import ShopModel
+from views.shop_view import ShopView
 
 
 class ShopController:
-    def __init__(self, model, view):
+    def __init__(self, model: ShopModel, view: ShopView):
         self.model = model
         self.view = view
 
@@ -46,7 +48,8 @@ class ShopController:
                 elif action == "0":
                     self.model.save_session()
                     self.view.show_panel(
-                        "[bold cyan]До свидания![/bold cyan]", style="cyan"
+                        f"[bold cyan]До свидания, {self.model.customer.name}![/bold cyan]",
+                        style="cyan",
                     )
                     break
             except Exception as e:
