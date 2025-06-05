@@ -116,13 +116,24 @@ class Shop:
                 raise InvalidInputError("Некорректный номер товара")
             product = self.products[idx]
             if getattr(product, "requires_weighing", False):
-                raise NotWeighedError(
-                    f"Товар {product.name} требует взвешивания перед добавлением!"
+                weight = IntPrompt.ask(
+                    f"Введите вес для {product.name} (кг)", default=1
                 )
-            self.cart.add_item(product)
-            self.console.print(
-                f"[green]Товар {product.name} добавлен в корзину[/green]"
-            )
+                if weight <= 0:
+                    raise InvalidInputError("Вес должен быть положительным числом")
+                from copy import deepcopy
+
+                product_copy = deepcopy(product)
+                product_copy.weigh(weight)
+                self.cart.add_item(product_copy)
+                self.console.print(
+                    f"[green]Товар {product.name} ({weight} кг) добавлен в корзину[/green]"
+                )
+            else:
+                self.cart.add_item(product)
+                self.console.print(
+                    f"[green]Товар {product.name} добавлен в корзину[/green]"
+                )
         except ShopError as e:
             self.console.print(f"[red]{e}[/red]")
 
@@ -178,7 +189,9 @@ class Shop:
             left = total
             payments = []
             while left > 0:
-                method = Prompt.ask("Способ оплаты", choices=["cash", "card", "bonus"])
+                method = Prompt.ask(
+                    "Способ оплаты", choices=["cash", "card", "bonuses"]
+                )
                 max_amount = getattr(self.customer, method)
                 amount = min(left, max_amount)
                 if amount == 0:

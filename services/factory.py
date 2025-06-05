@@ -6,7 +6,7 @@ def payment_factory(method):
         return CashPayment()
     elif method == "card":
         return CardPayment()
-    elif method == "bonus":
+    elif method == "bonuses":
         return BonusPayment()
     else:
         raise ValueError("Unknown payment method")
