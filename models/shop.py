@@ -10,6 +10,85 @@ from services.utils import load_products, load_services
 
 
 class ShopModel:
+    SESSION_PATH = "data/session.json"
+
+    def __init__(self):
+        if os.path.exists(self.SESSION_PATH):
+            self.load_session()
+        else:
+            self.customer = Customer("Григорий", cash=100, card=50, bonuses=30)
+            self.products = load_products("data/products.json")
+            self.services = load_services("data/services.json")
+            self.cart = Cart()
+        self.transaction = Transaction(self.cart, self.customer)
+
+    def save_session(self):
+        cart_items = []
+        for item in self.cart.items:
+            d = {"name": item.name}
+            if hasattr(item, "weight") and item.weight is not None:
+                d["weight"] = item.weight
+            cart_items.append(d)
+        products_data = [
+            {
+                "name": p.name,
+                "price_per_unit": p.price_per_unit,
+                "requires_weighing": p.requires_weighing,
+                "quantity": p.quantity,
+            }
+            for p in self.products
+        ]
+        session = {
+            "customer": {
+                "name": self.customer.name,
+                "cash": self.customer.cash,
+                "card": self.customer.card,
+                "bonuses": self.customer.bonuses,
+            },
+            "products": products_data,
+            "cart": cart_items,
+        }
+        with open(self.SESSION_PATH, "w", encoding="utf-8") as f:
+            json.dump(session, f, ensure_ascii=False, indent=2)
+
+    def load_session(self):
+        with open(self.SESSION_PATH, "r", encoding="utf-8") as f:
+            session = json.load(f)
+        self.customer = Customer(
+            session["customer"]["name"],
+            cash=session["customer"]["cash"],
+            card=session["customer"]["card"],
+            bonuses=session["customer"]["bonuses"],
+        )
+        self.products = [
+            type("Product", (object,), p)() if "quantity" in p else p
+            for p in [dict(p) for p in session["products"]]
+        ]
+        from models.product import Product
+
+        self.products = [
+            Product(
+                item_id=getattr(p, "item_id", None),
+                name=p.name,
+                description=getattr(p, "description", ""),
+                price_per_unit=p.price_per_unit,
+                quantity=p.quantity,
+                requires_weighing=getattr(p, "requires_weighing", False),
+            )
+            for p in self.products
+        ]
+        self.services = load_services("data/services.json")
+        self.cart = Cart()
+        for item in session["cart"]:
+            prod = next((p for p in self.products if p.name == item["name"]), None)
+            if prod:
+                from copy import deepcopy
+
+                prod_copy = deepcopy(prod)
+                if prod_copy.requires_weighing and "weight" in item:
+                    prod_copy.weigh(item["weight"])
+                self.cart.add_item(prod_copy)
+
     def checkout(self, payments):
         if not self.cart.items:
             raise InvalidInputError("Корзина пуста!")
@@ -101,82 +180,3 @@ class ShopModel:
         product_copy.weigh(weight)
         self.cart.add_item(product_copy)
         product.quantity -= weight
-
-    SESSION_PATH = "data/session.json"
-
-    def __init__(self):
-        if os.path.exists(self.SESSION_PATH):
-            self.load_session()
-        else:
-            self.customer = Customer("Григорий", cash=100, card=50, bonuses=30)
-            self.products = load_products("data/products.json")
-            self.services = load_services("data/services.json")
-            self.cart = Cart()
-        self.transaction = Transaction(self.cart, self.customer)
-
-    def save_session(self):
-        cart_items = []
-        for item in self.cart.items:
-            d = {"name": item.name}
-            if hasattr(item, "weight") and item.weight is not None:
-                d["weight"] = item.weight
-            cart_items.append(d)
-        products_data = [
-            {
-                "name": p.name,
-                "price_per_unit": p.price_per_unit,
-                "requires_weighing": p.requires_weighing,
-                "quantity": p.quantity,
-            }
-            for p in self.products
-        ]
-        session = {
-            "customer": {
-                "name": self.customer.name,
-                "cash": self.customer.cash,
-                "card": self.customer.card,
-                "bonuses": self.customer.bonuses,
-            },
-            "products": products_data,
-            "cart": cart_items,
-        }
-        with open(self.SESSION_PATH, "w", encoding="utf-8") as f:
-            json.dump(session, f, ensure_ascii=False, indent=2)
-
-    def load_session(self):
-        with open(self.SESSION_PATH, "r", encoding="utf-8") as f:
-            session = json.load(f)
-        self.customer = Customer(
-            session["customer"]["name"],
-            cash=session["customer"]["cash"],
-            card=session["customer"]["card"],
-            bonuses=session["customer"]["bonuses"],
-        )
-        self.products = [
-            type("Product", (object,), p)() if "quantity" in p else p
-            for p in [dict(p) for p in session["products"]]
-        ]
-        from models.product import Product
-
-        self.products = [
-            Product(
-                **{
-                    "name": p.name,
-                    "price_per_unit": p.price_per_unit,
-                    "requires_weighing": p.requires_weighing,
-                    "quantity": p.quantity,
-                }
-            )
-            for p in self.products
-        ]
-        self.services = load_services("data/services.json")
-        self.cart = Cart()
-        for item in session["cart"]:
-            prod = next((p for p in self.products if p.name == item["name"]), None)
-            if prod:
-                from copy import deepcopy
-
-                prod_copy = deepcopy(prod)
-                if prod_copy.requires_weighing and "weight" in item:
-                    prod_copy.weigh(item["weight"])
-                self.cart.add_item(prod_copy)

@@ -1,5 +1,5 @@
 [
-    {"name": "Яблоки", "price_per_unit": 80, "requires_weighing": true, "quantity": 50},
-    {"name": "Хлеб", "price_per_unit": 40, "requires_weighing": false, "quantity": 20},
-    {"name": "Молоко", "price_per_unit": 90, "requires_weighing": false, "quantity": 15}
+    {"item_id": "b1e7c2a1-1f2e-4c3a-8e2d-1a2b3c4d5e6f", "name": "Груша", "description": "Сочная груша из Аргентины", "price_per_unit": 75, "requires_weighing": true, "quantity": 30},
+    {"item_id": "a2d4e6c8-9b0a-4f1c-8d2e-7c6b5a4e3d2c", "name": "Багет", "description": "Французский багет, свежий", "price_per_unit": 55, "requires_weighing": false, "quantity": 12},
+    {"item_id": "c3b2a1d4-5e6f-7c8b-9a0d-1e2c3b4a5d6f", "name": "Кефир", "description": "Кефир 2.5% жирности, фермерский", "price_per_unit": 60, "requires_weighing": false, "quantity": 18}
 ]

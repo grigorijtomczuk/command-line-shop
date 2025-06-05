@@ -1,6 +1,4 @@
-from rich.prompt import IntPrompt, Prompt
-
-from models.exceptions import InvalidInputError, NotEnoughFundsError, ShopError
+from models.exceptions import InvalidInputError, ShopError
 
 
 class ShopController:

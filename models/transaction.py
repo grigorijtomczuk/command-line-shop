@@ -1,5 +1,9 @@
+from models.cart import Cart
+from models.customer import Customer
+
+
 class Transaction:
-    def __init__(self, cart, customer):
+    def __init__(self, cart: Cart, customer: Customer):
         self.cart = cart
         self.customer = customer
 

@@ -74,7 +74,7 @@ class ShopView:
         table.add_column("Название", style="bold")
         table.add_column("Цена", style="green")
         for i, s in enumerate(services):
-            table.add_row(str(i + 1), s.name, f"{s.price} руб.")
+            table.add_row(str(i + 1), s.name, f"{s.cost} руб.")
         self.console.print(table)
 
     def show_message(self, message, style=None):
