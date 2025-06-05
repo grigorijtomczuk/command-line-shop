@@ -1,0 +1,31 @@
+from models.cart import Cart
+from models.customer import Customer
+from models.payment import CardPayment, CashPayment
+from models.product import Product
+from models.transaction import Transaction
+
+
+def test_transaction_success():
+    cart = Cart()
+    cart.add_item(Product("Товар", 100))
+    customer = Customer("Test", cash=50, card=100)
+    transaction = Transaction(cart, customer)
+    payments = [
+        {"method": CashPayment(), "amount": 50},
+        {"method": CardPayment(), "amount": 50},
+    ]
+    assert transaction.attempt_payment(payments)
+    assert customer.cash == 0
+    assert customer.card == 50
+
+
+def test_transaction_fail():
+    cart = Cart()
+    cart.add_item(Product("Товар", 200))
+    customer = Customer("Test", cash=50, card=100)
+    transaction = Transaction(cart, customer)
+    payments = [
+        {"method": CashPayment(), "amount": 50},
+        {"method": CardPayment(), "amount": 50},
+    ]
+    assert not transaction.attempt_payment(payments)
