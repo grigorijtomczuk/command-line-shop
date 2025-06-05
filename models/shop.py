@@ -1,5 +1,6 @@
 import json
 import os
+from uuid import uuid4
 
 from models.cart import Cart
 from models.customer import Customer
@@ -10,35 +11,31 @@ from services.utils import load_products, load_services
 
 
 class ShopModel:
-    SESSION_DIR = "data/sessions"
+    __session_file_path = "data/sessions.json"
 
     def __init__(self, customer_name=None):
-        import os
-
-        os.makedirs(self.SESSION_DIR, exist_ok=True)
-        session_file = None
-        if customer_name:
-            session_file = os.path.join(self.SESSION_DIR, f"{customer_name}.json")
-        if session_file and os.path.exists(session_file):
-            self.load_session(session_file)
-        else:
-            self.customer = Customer(customer_name, cash=100, card=50, bonuses=30)
-            self.products = load_products("data/products.json")
-            self.services = load_services("data/services.json")
+        try:
+            self.load_session(self.__session_file_path)
+        except FileNotFoundError:
+            self.customer = Customer(
+                str(uuid4()), customer_name, cash=200, card=500, bonuses=150
+            )
             self.cart = Cart()
+        self.products = load_products("data/products.json")
+        self.services = load_services("data/services.json")
         self.transaction = Transaction(self.cart, self.customer)
-        self.__session_file = session_file
 
     def save_session(self):
+        os.makedirs("data", exist_ok=True)
         cart_items = []
         for item in self.cart.items:
             d = {"name": item.name}
             if hasattr(item, "weight") and item.weight is not None:
                 d["weight"] = item.weight
             cart_items.append(d)
-        # сохраняем только данные покупателя и корзину
         session = {
             "customer": {
+                "customer_id": self.customer.customer_id,
                 "name": self.customer.name,
                 "cash": self.customer.cash,
                 "card": self.customer.card,
@@ -46,15 +43,31 @@ class ShopModel:
             },
             "cart": cart_items,
         }
-        with open(self.__session_file, "w", encoding="utf-8") as f:
-            json.dump(session, f, ensure_ascii=False, indent=2)
+        # Сохраняем все сессии в один файл-список
+        try:
+            with open(self.__session_file_path, "r", encoding="utf-8") as f:
+                all_sessions = json.load(f)
+            if not isinstance(all_sessions, list):
+                all_sessions = []
+        except Exception:
+            all_sessions = []
+        # ищем по customer_id, если есть — обновляем, иначе добавляем
+        updated = False
+        for i, s in enumerate(all_sessions):
+            if s.get("customer", {}).get("customer_id") == self.customer.customer_id:
+                all_sessions[i] = session
+                updated = True
+                break
+        if not updated:
+            all_sessions.append(session)
+        with open(self.__session_file_path, "w", encoding="utf-8") as f:
+            json.dump(all_sessions, f, ensure_ascii=False, indent=2)
 
         # сохраняем актуальные остатки товаров и услуг в data/products.json и data/services.json
-        import json as _json
-        import os
 
         products_path = os.path.join("data", "products.json")
         services_path = os.path.join("data", "services.json")
+
         # продукты
         products_data = [
             {
@@ -68,7 +81,8 @@ class ShopModel:
             for p in self.products
         ]
         with open(products_path, "w", encoding="utf-8") as f:
-            _json.dump(products_data, f, ensure_ascii=False, indent=2)
+            json.dump(products_data, f, ensure_ascii=False, indent=2)
+
         # услуги
         services_data = [
             {
@@ -80,20 +94,33 @@ class ShopModel:
             for s in self.services
         ]
         with open(services_path, "w", encoding="utf-8") as f:
-            _json.dump(services_data, f, ensure_ascii=False, indent=2)
+            json.dump(services_data, f, ensure_ascii=False, indent=2)
 
     def load_session(self, path):
-        with open(path, "r", encoding="utf-8") as f:
-            session = json.load(f)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                all_sessions = json.load(f)
+            if not isinstance(all_sessions, list):
+                all_sessions = []
+        except Exception:
+            all_sessions = []
+        # ищем сессию по customer_id или имени (если customer_id нет)
+        session = None
+        for s in all_sessions:
+            if s.get("customer", {}).get("customer_id") == getattr(
+                self, "customer", None
+            ) and hasattr(self.customer, "customer_id"):
+                session = s
+                break
+        if session is None:
+            raise FileNotFoundError("Нет подходящей сессии для загрузки")
         self.customer = Customer(
+            session["customer"]["customer_id"],
             session["customer"]["name"],
-            cash=session["customer"]["cash"],
-            card=session["customer"]["card"],
-            bonuses=session["customer"]["bonuses"],
+            session["customer"]["cash"],
+            session["customer"]["card"],
+            session["customer"]["bonuses"],
         )
-        # всегда загружаем актуальные товары и услуги из data/products.json и data/services.json
-        self.products = load_products("data/products.json")
-        self.services = load_services("data/services.json")
         self.cart = Cart()
         for item in session["cart"]:
             prod = next((p for p in self.products if p.name == item["name"]), None)
@@ -101,8 +128,6 @@ class ShopModel:
                 from copy import deepcopy
 
                 prod_copy = deepcopy(prod)
-                if getattr(prod_copy, "requires_weighing", False) and "weight" in item:
-                    prod_copy.weigh(item["weight"])
                 self.cart.add_item(prod_copy)
 
     def checkout(self, payments):

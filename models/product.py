@@ -25,3 +25,8 @@ class Product(ShopItem):
         if self.requires_weighing:
             return round(self.price_per_unit * self.weight, 2)
         return self.price_per_unit
+
+    def weigh(self, weight):
+        if not self.requires_weighing:
+            raise ValueError("Этот товар не нужно взвешивать.")
+        self.weight = weight
