@@ -1,8 +1,9 @@
 class Product:
-    def __init__(self, name, price_per_unit, requires_weighing=False):
+    def __init__(self, name, price_per_unit, requires_weighing=False, quantity=0):
         self.name = name
         self.price_per_unit = price_per_unit
         self.requires_weighing = requires_weighing
+        self.quantity = quantity  # шт или кг
         self.weight = None
 
     def weigh(self, weight):

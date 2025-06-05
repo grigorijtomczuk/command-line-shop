@@ -1,5 +1,5 @@
 [
-    {"name": "Яблоки", "price_per_unit": 80, "requires_weighing": true},
-    {"name": "Хлеб", "price_per_unit": 40, "requires_weighing": false},
-    {"name": "Молоко", "price_per_unit": 90, "requires_weighing": false}
+    {"name": "Яблоки", "price_per_unit": 80, "requires_weighing": true, "quantity": 50},
+    {"name": "Хлеб", "price_per_unit": 40, "requires_weighing": false, "quantity": 20},
+    {"name": "Молоко", "price_per_unit": 90, "requires_weighing": false, "quantity": 15}
 ]

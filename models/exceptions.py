@@ -10,12 +10,6 @@ class NotEnoughFundsError(ShopError):
     pass
 
 
-class NotWeighedError(ShopError):
-    """Товар не взвешен."""
-
-    pass
-
-
 class InvalidInputError(ShopError):
     """Некорректный пользовательский ввод."""
 

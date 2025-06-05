@@ -1,3 +1,6 @@
+import json
+import os
+
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
@@ -6,12 +9,7 @@ from rich.table import Table
 
 from models.cart import Cart
 from models.customer import Customer
-from models.exceptions import (
-    InvalidInputError,
-    NotEnoughFundsError,
-    NotWeighedError,
-    ShopError,
-)
+from models.exceptions import InvalidInputError, NotEnoughFundsError, ShopError
 from models.transaction import Transaction
 from services.factory import payment_factory
 from services.state_machine import SelectingState
@@ -19,15 +17,87 @@ from services.utils import load_products, load_services
 
 
 class Shop:
+    SESSION_PATH = "data/session.json"
+
     def __init__(self):
         self.console = Console()
-        self.customer = Customer("Григорий", cash=1000, card=500, bonuses=300)
-        self.products = load_products("data/products.json")
+        if os.path.exists(self.SESSION_PATH):
+            self.load_session()
+        else:
+            self.customer = Customer("Григорий", cash=100, card=50, bonuses=30)
+            self.products = load_products("data/products.json")
+            self.services = load_services("data/services.json")
+            self.cart = Cart()
+        self.transaction = Transaction(self.cart, self.customer)
+
+    def save_session(self):
+        # Сохраняем только имена товаров в корзине и их вес (если есть)
+        cart_items = []
+        for item in self.cart.items:
+            d = {"name": item.name}
+            if hasattr(item, "weight") and item.weight is not None:
+                d["weight"] = item.weight
+            cart_items.append(d)
+        products_data = [
+            {
+                "name": p.name,
+                "price_per_unit": p.price_per_unit,
+                "requires_weighing": p.requires_weighing,
+                "quantity": p.quantity,
+            }
+            for p in self.products
+        ]
+        session = {
+            "customer": {
+                "name": self.customer.name,
+                "cash": self.customer.cash,
+                "card": self.customer.card,
+                "bonuses": self.customer.bonuses,
+            },
+            "products": products_data,
+            "cart": cart_items,
+        }
+        with open(self.SESSION_PATH, "w", encoding="utf-8") as f:
+            json.dump(session, f, ensure_ascii=False, indent=2)
+
+    def load_session(self):
+        with open(self.SESSION_PATH, "r", encoding="utf-8") as f:
+            session = json.load(f)
+        self.customer = Customer(
+            session["customer"]["name"],
+            cash=session["customer"]["cash"],
+            card=session["customer"]["card"],
+            bonuses=session["customer"]["bonuses"],
+        )
+        self.products = [
+            type("Product", (object,), p)() if "quantity" in p else p
+            for p in [dict(p) for p in session["products"]]
+        ]
+        # Преобразуем в настоящие Product
+        from models.product import Product
+
+        self.products = [
+            Product(
+                **{
+                    "name": p.name,
+                    "price_per_unit": p.price_per_unit,
+                    "requires_weighing": p.requires_weighing,
+                    "quantity": p.quantity,
+                }
+            )
+            for p in self.products
+        ]
         self.services = load_services("data/services.json")
         self.cart = Cart()
-        self.to_weigh = []
-        self.state = SelectingState()
-        self.transaction = Transaction(self.cart, self.customer)
+        for item in session["cart"]:
+            prod = next((p for p in self.products if p.name == item["name"]), None)
+            if prod:
+                from copy import deepcopy
+
+                prod_copy = deepcopy(prod)
+                if prod_copy.requires_weighing and "weight" in item:
+                    prod_copy.weigh(item["weight"])
+                self.cart.add_item(prod_copy)
 
     def show_products(self):
         table = Table(title="Доступные товары", box=box.ROUNDED)
@@ -35,12 +105,14 @@ class Shop:
         table.add_column("Название", style="bold")
         table.add_column("Цена", style="green")
         table.add_column("Тип", style="magenta")
+        table.add_column("Остаток", style="yellow")
         for i, p in enumerate(self.products):
             table.add_row(
                 str(i + 1),
                 p.name,
-                f"{p.price_per_unit} руб./шт",
+                f"{p.price_per_unit} руб./{'кг' if getattr(p, 'requires_weighing', False) else 'шт'}",
                 "Взвешиваемый" if getattr(p, "requires_weighing", False) else "Штучный",
+                f"{p.quantity} {'кг' if getattr(p, 'requires_weighing', False) else 'шт'}",
             )
         self.console.print(table)
 
@@ -77,12 +149,11 @@ class Shop:
         self.console.print("[5] Добавить товар в корзину")
         self.console.print("[6] Добавить услугу в корзину")
         self.console.print("[7] Удалить товар/услугу из корзины")
-        self.console.print("[8] Взвесить товары в корзине")
-        self.console.print("[9] Перейти к оплате")
+        self.console.print("[8] Перейти к оплате")
         self.console.print("[0] Выйти")
         return Prompt.ask(
             "Выберите действие",
-            choices=["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+            choices=["1", "2", "3", "4", "5", "6", "7", "8", "0"],
         )
 
     def show_services(self):
@@ -117,20 +188,29 @@ class Shop:
             product = self.products[idx]
             if getattr(product, "requires_weighing", False):
                 weight = IntPrompt.ask(
-                    f"Введите вес для {product.name} (кг)", default=1
+                    f"Введите вес для {product.name} (кг, доступно: {product.quantity})",
+                    default=1,
                 )
                 if weight <= 0:
                     raise InvalidInputError("Вес должен быть положительным числом")
+                if weight > product.quantity:
+                    raise InvalidInputError(
+                        f"Недостаточно товара на складе! Осталось: {product.quantity} кг"
+                    )
                 from copy import deepcopy
 
                 product_copy = deepcopy(product)
                 product_copy.weigh(weight)
                 self.cart.add_item(product_copy)
+                product.quantity -= weight
                 self.console.print(
                     f"[green]Товар {product.name} ({weight} кг) добавлен в корзину[/green]"
                 )
             else:
+                if product.quantity < 1:
+                    raise InvalidInputError(f"Товар {product.name} закончился!")
                 self.cart.add_item(product)
+                product.quantity -= 1
                 self.console.print(
                     f"[green]Товар {product.name} добавлен в корзину[/green]"
                 )
@@ -145,29 +225,17 @@ class Shop:
             idx = IntPrompt.ask("Введите номер позиции для удаления", default=1) - 1
             if idx < 0 or idx >= len(self.cart.items):
                 raise InvalidInputError("Некорректный номер позиции")
-            removed = self.cart.items[idx].name
+            item = self.cart.items[idx]
+            # Вернуть остаток на склад
+            for p in self.products:
+                if p.name == item.name:
+                    if getattr(p, "requires_weighing", False):
+                        p.quantity += getattr(item, "weight", 0) or 0
+                    else:
+                        p.quantity += 1
+            removed = item.name
             self.cart.remove_item(idx)
             self.console.print(f"[green]Позиция {removed} удалена из корзины[/green]")
-        except ShopError as e:
-            self.console.print(f"[red]{e}[/red]")
-
-    def weigh_items(self):
-        try:
-            for item in self.cart.items:
-                if (
-                    getattr(item, "requires_weighing", False)
-                    and getattr(item, "weight", None) is None
-                ):
-                    weight = IntPrompt.ask(
-                        f"Введите вес для {item.name} (кг)", default=1
-                    )
-                    if weight <= 0:
-                        raise InvalidInputError("Вес должен быть положительным числом")
-                    item.weigh(weight)
-                    self.console.print(
-                        f"[green]Вес для {item.name} установлен: {weight} кг[/green]"
-                    )
-            self.console.print("[cyan]Все товары взвешены[/cyan]")
         except ShopError as e:
             self.console.print(f"[red]{e}[/red]")
 
@@ -175,37 +243,68 @@ class Shop:
         try:
             if not self.cart.items:
                 raise InvalidInputError("Корзина пуста!")
-            # Проверка на взвешивание
-            for item in self.cart.items:
-                if (
-                    getattr(item, "requires_weighing", False)
-                    and getattr(item, "weight", None) is None
-                ):
-                    raise NotWeighedError(f"Товар {item.name} не взвешен!")
             total = self.cart.calculate_total()
             self.console.print(
                 Panel(f"[bold]Сумма к оплате: {total} руб.[/bold]", style="green")
             )
             left = total
             payments = []
+            # Для контроля "виртуального" баланса на каждом средстве оплаты в рамках этой оплаты
+            virtual_balance = {
+                "cash": self.customer.cash,
+                "card": self.customer.card,
+                "bonuses": self.customer.bonuses,
+            }
+            withdrawn = {"cash": 0, "card": 0, "bonuses": 0}
             while left > 0:
-                method = Prompt.ask(
-                    "Способ оплаты", choices=["cash", "card", "bonuses"]
+                self.console.print(
+                    f"[bold yellow]Осталось оплатить: {left} руб.[/bold yellow]"
                 )
-                max_amount = getattr(self.customer, method)
-                amount = min(left, max_amount)
-                if amount == 0:
+                method = Prompt.ask(
+                    f"Способ оплаты (или 'отмена' для возврата в меню)",
+                    choices=["cash", "card", "bonuses", "отмена"],
+                )
+                if method == "отмена":
+                    self.console.print(
+                        "[yellow]Оплата отменена. Вы можете изменить корзину.[/yellow]"
+                    )
+                    return
+                # Доступный остаток = виртуальный баланс - уже зарезервировано этим методом
+                available = virtual_balance[method] - withdrawn[method]
+                if available <= 0:
                     self.console.print(
                         f"[yellow]Недостаточно средств на {method}![/yellow]"
                     )
                     continue
-                pay = IntPrompt.ask(
-                    f"Сколько оплатить {method}? (максимум {amount})", default=amount
+                amount = min(left, available)
+                pay = Prompt.ask(
+                    f"Сколько оплатить {method}? (доступно: {available} руб., 0 — отмена)",
+                    default=str(amount),
                 )
-                if pay < 0 or pay > amount:
-                    raise InvalidInputError("Некорректная сумма")
+                if pay in ("0", "отмена"):
+                    self.console.print(
+                        "[yellow]Оплата отменена. Вы можете изменить корзину.[/yellow]"
+                    )
+                    return
+                try:
+                    pay = float(pay)
+                except Exception:
+                    self.console.print("[red]Некорректный ввод суммы[/red]")
+                    continue
+                if pay <= 0 or pay > available or pay > left:
+                    self.console.print(
+                        f"[red]Недостаточно средств на {method} или некорректная сумма![/red]"
+                    )
+                    continue
+                # Не списываем деньги с реального баланса до успешной оплаты, только увеличиваем withdrawn
+                withdrawn[method] += pay
                 payments.append({"method": self.create_payment(method), "amount": pay})
                 left -= pay
+            # Если дошли до конца — теперь списываем деньги с реального баланса
+            for payment in payments:
+                method = payment["method"].method
+                amount = payment["amount"]
+                setattr(self.customer, method, getattr(self.customer, method) - amount)
             success = self.transaction.attempt_payment(payments)
             if success:
                 self.console.print(
@@ -213,6 +312,13 @@ class Shop:
                 )
                 self.cart.items.clear()
             else:
+                # В случае неуспеха возвращаем деньги (на практике не должно возникать)
+                for payment in payments:
+                    method = payment["method"].method
+                    amount = payment["amount"]
+                    setattr(
+                        self.customer, method, getattr(self.customer, method) + amount
+                    )
                 raise NotEnoughFundsError("Ошибка оплаты! Недостаточно средств.")
         except ShopError as e:
             self.console.print(Panel(f"[red]{e}[/red]", title="Ошибка", style="red"))
@@ -236,10 +342,9 @@ class Shop:
                 elif action == "7":
                     self.remove_from_cart()
                 elif action == "8":
-                    self.weigh_items()
-                elif action == "9":
                     self.checkout()
                 elif action == "0":
+                    self.save_session()
                     self.console.print(
                         Panel("[bold cyan]До свидания![/bold cyan]", style="cyan")
                     )
