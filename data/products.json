@@ -1,0 +1,5 @@
+[
+    {"name": "Яблоки", "price": 2.5, "requires_weighing": true},
+    {"name": "Молоко", "price": 3.0, "requires_weighing": false},
+    {"name": "Хлеб", "price": 2.0, "requires_weighing": false}
+]
