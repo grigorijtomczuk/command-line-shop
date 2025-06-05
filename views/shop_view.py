@@ -90,3 +90,6 @@ class ShopView:
 
     def show_panel(self, message, title=None, style="none"):
         self.console.print(Panel(message, title=title, style=style))
+
+    def show_error(self, message):
+        self.show_panel(message, title="Ошибка", style="red")

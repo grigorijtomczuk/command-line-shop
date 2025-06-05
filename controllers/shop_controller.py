@@ -53,9 +53,7 @@ class ShopController:
                     )
                     break
             except Exception as e:
-                self.view.show_panel(
-                    f"[red]Ошибка:[/red] {e}", title="Ошибка", style="red"
-                )
+                self.view.show_error(str(e))
 
     def handle_add_to_cart(self):
         self.view.show_products(self.model.products)
@@ -172,8 +170,6 @@ class ShopController:
                     "[bold green]Покупка успешна![/bold green]", title="Успех"
                 )
             except ShopError as e:
-                self.view.show_panel(
-                    f"[red]Ошибка:[/red] {e}", title="Ошибка", style="red"
-                )
+                self.view.show_error(str(e))
         except Exception as e:
-            self.view.show_panel(f"[red]Ошибка:[/red] {e}", title="Ошибка", style="red")
+            self.view.show_error(str(e))
