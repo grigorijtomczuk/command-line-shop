@@ -1,0 +1,63 @@
+from rich import box
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+
+class ShopView:
+    def __init__(self):
+        self.console = Console()
+
+    def show_products(self, products):
+        table = Table(title="Доступные товары", box=box.ROUNDED)
+        table.add_column("#", style="cyan", justify="right")
+        table.add_column("Название", style="bold")
+        table.add_column("Цена", style="green")
+        table.add_column("Тип", style="magenta")
+        table.add_column("Остаток", style="yellow")
+        for i, p in enumerate(products):
+            table.add_row(
+                str(i + 1),
+                p.name,
+                f"{p.price_per_unit} руб./{'кг' if getattr(p, 'requires_weighing', False) else 'шт'}",
+                "Взвешиваемый" if getattr(p, "requires_weighing", False) else "Штучный",
+                f"{p.quantity} {'кг' if getattr(p, 'requires_weighing', False) else 'шт'}",
+            )
+        self.console.print(table)
+
+    def show_cart(self, cart_items, total):
+        table = Table(title="Корзина", box=box.ROUNDED)
+        table.add_column("#", style="cyan", justify="right")
+        table.add_column("Название", style="bold")
+        table.add_column("Цена", style="green")
+        for i, item in enumerate(cart_items):
+            table.add_row(str(i + 1), item.name, f"{item.get_total_price()} руб.")
+        self.console.print(table)
+        self.console.print(f"[bold yellow]Итого: {total} руб.[/bold yellow]")
+
+    def show_balance(self, customer):
+        self.console.print(
+            Panel(
+                f"[green]Наличные:[/green] {customer.cash} руб.\n[yellow]Карта:[/yellow] {customer.card} руб.\n[magenta]Бонусы:[/magenta] {customer.bonuses} руб.",
+                title="Баланс покупателя",
+                box=box.ROUNDED,
+            )
+        )
+
+    def show_services(self, services):
+        table = Table(title="Доступные услуги", box=box.ROUNDED)
+        table.add_column("#", style="cyan", justify="right")
+        table.add_column("Название", style="bold")
+        table.add_column("Цена", style="green")
+        for i, s in enumerate(services):
+            table.add_row(str(i + 1), s.name, f"{s.price} руб.")
+        self.console.print(table)
+
+    def show_message(self, message, style=None):
+        if style:
+            self.console.print(f"[{style}]{message}[/{style}]")
+        else:
+            self.console.print(message)
+
+    def show_panel(self, message, title=None, style=None):
+        self.console.print(Panel(message, title=title, style=style))
