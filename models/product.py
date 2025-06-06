@@ -21,6 +21,9 @@ class Product(ShopItem):
         self.requires_weighing = requires_weighing
         self.weight = None
 
+    def __repr__(self):
+        return super().__repr__() + f", weight={self.weight}"
+
     def get_total_price(self):
         if self.requires_weighing:
             return round(self.price_per_unit * self.weight, 2)

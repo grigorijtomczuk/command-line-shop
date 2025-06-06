@@ -70,13 +70,17 @@ class ShopView:
         table = Table(title="Корзина", box=box.ROUNDED)
         table.add_column("#", style="cyan", justify="right")
         table.add_column("Название", style="bold")
-        # table.add_column("Кол-во", style="dim")
+        table.add_column("Вес", style="dim")
         table.add_column("Цена", style="green")
         for i, item in enumerate(cart_items):
             table.add_row(
                 str(i + 1),
                 item.name,
-                # item.quantity_in_cart,
+                (
+                    f"{item.weight} кг"
+                    if isinstance(item, Product) and item.requires_weighing
+                    else "—"
+                ),
                 f"{item.get_total_price()} руб.",
             )
         self.console.print(table)

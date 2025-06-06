@@ -7,7 +7,7 @@ class ShopItem:
         self.quantity = quantity  # шт или кг
 
     def __repr__(self):
-        return f"ShopItem(id={self.item_id}, name='{self.name}', price={self.price_per_unit}, quantity={self.quantity})"
+        return f"ShopItem id={self.item_id}, name='{self.name}', price={self.price_per_unit}, quantity={self.quantity}"
 
     @property
     def item_id(self):

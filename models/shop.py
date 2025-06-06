@@ -6,6 +6,7 @@ from uuid import uuid4
 from models.cart import Cart
 from models.customer import Customer
 from models.exceptions import InvalidInputError, NotEnoughFundsError, ShopError
+from models.product import Product
 from models.transaction import Transaction
 from services.factory import payment_factory
 from services.utils import load_products, load_services
@@ -122,8 +123,16 @@ class ShopModel:
         for item in session["cart"]:
             prod = next((p for p in self.products if p.name == item["name"]), None)
             if prod:
-                prod_copy = deepcopy(prod)
-                self.cart.add_item(prod_copy)
+                product_to_add = Product(
+                    item_id=prod.item_id,
+                    name=prod.name,
+                    description=prod.description,
+                    price_per_unit=prod.price_per_unit,
+                    requires_weighing=prod.requires_weighing,
+                    quantity=prod.quantity,
+                )
+                product_to_add.weigh(item.get("weight", 0))
+                self.cart.add_item(product_to_add)
 
     def checkout(self, payments):
         if not self.cart.items:
