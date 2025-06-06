@@ -121,6 +121,7 @@ class ShopModel:
         )
         self.cart = Cart()
         for item in session["cart"]:
+            # Сначала ищем среди товаров
             prod = next((p for p in self.products if p.name == item["name"]), None)
             if prod:
                 product_to_add = Product(
@@ -134,6 +135,19 @@ class ShopModel:
                 if product_to_add.requires_weighing:
                     product_to_add.weigh(item.get("weight", 0))
                 self.cart.add_item(product_to_add)
+                continue
+            # Если не найдено среди товаров, ищем среди услуг
+            serv = next((s for s in self.services if s.name == item["name"]), None)
+            if serv:
+                from models.service import Service
+
+                service_to_add = Service(
+                    item_id=serv.item_id,
+                    name=serv.name,
+                    description=serv.description,
+                    cost=serv.price_per_unit,
+                )
+                self.cart.add_item(service_to_add)
 
     def checkout(self, payments):
         payment_factory = ConcretePaymentFactory()
