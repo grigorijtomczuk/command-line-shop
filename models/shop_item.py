@@ -1,4 +1,9 @@
-class ShopItem:
+from abc import ABC, abstractmethod
+
+
+class ShopItem(ABC):
+    """Абстрактный класс для товаров и услуг в магазине."""
+
     def __init__(self, item_id, name, description, price_per_unit, quantity=1):
         self.__item_id = item_id
         self.name = name
@@ -13,5 +18,5 @@ class ShopItem:
     def item_id(self):
         return self.__item_id
 
-    @classmethod
+    @abstractmethod
     def get_total_price(self): ...

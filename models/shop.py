@@ -8,7 +8,7 @@ from models.customer import Customer
 from models.exceptions import InvalidInputError, NotEnoughFundsError, ShopError
 from models.product import Product
 from models.transaction import Transaction
-from services.factory import payment_factory
+from services.factory import ConcretePaymentFactory
 from services.utils import load_products, load_services
 
 
@@ -131,10 +131,13 @@ class ShopModel:
                     requires_weighing=prod.requires_weighing,
                     quantity=prod.quantity,
                 )
-                product_to_add.weigh(item.get("weight", 0))
+                if product_to_add.requires_weighing:
+                    product_to_add.weigh(item.get("weight", 0))
                 self.cart.add_item(product_to_add)
 
     def checkout(self, payments):
+        payment_factory = ConcretePaymentFactory()
+
         if not self.cart.items:
             raise InvalidInputError("Корзина пуста!")
         total = self.cart.calculate_total()
@@ -160,7 +163,10 @@ class ShopModel:
 
         # бизнес-логика транзакции
         payment_objs = [
-            {"method": payment_factory(p["method"]), "amount": p["amount"]}
+            {
+                "method": payment_factory.create_payment(p["method"]),
+                "amount": p["amount"],
+            }
             for p in payments
         ]
         success = self.transaction.attempt_payment(payment_objs)

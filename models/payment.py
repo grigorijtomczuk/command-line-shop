@@ -25,3 +25,15 @@ class BonusPayment(PaymentMethod):
             customer.bonuses -= amount
             return True
         return False
+
+
+# Реализация паттерна "Мост" (Bridge) для системы оплаты
+# Абстракция Payment делегирует выполнение конкретному PaymentMethod
+
+
+class Payment:
+    def __init__(self, payment_method: PaymentMethod):
+        self.payment_method = payment_method
+
+    def pay(self, amount, customer):
+        return self.payment_method.pay(amount, customer)
