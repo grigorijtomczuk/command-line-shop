@@ -1,5 +1,6 @@
 import json
 import os
+from copy import deepcopy
 from uuid import uuid4
 
 from models.cart import Cart
@@ -14,15 +15,15 @@ class ShopModel:
     __session_file_path = "data/sessions.json"
 
     def __init__(self, customer_name=None):
+        self.products = load_products("data/products.json")
+        self.services = load_services("data/services.json")
         try:
-            self.load_session(self.__session_file_path)
+            self.load_session(self.__session_file_path, customer_name)
         except FileNotFoundError:
             self.customer = Customer(
                 str(uuid4()), customer_name, cash=200, card=500, bonuses=150
             )
             self.cart = Cart()
-        self.products = load_products("data/products.json")
-        self.services = load_services("data/services.json")
         self.transaction = Transaction(self.cart, self.customer)
 
     def save_session(self):
@@ -43,7 +44,7 @@ class ShopModel:
             },
             "cart": cart_items,
         }
-        # Сохраняем все сессии в один файл-список
+        # Сохраняем сессию в файл
         try:
             with open(self.__session_file_path, "r", encoding="utf-8") as f:
                 all_sessions = json.load(f)
@@ -96,7 +97,7 @@ class ShopModel:
         with open(services_path, "w", encoding="utf-8") as f:
             json.dump(services_data, f, ensure_ascii=False, indent=2)
 
-    def load_session(self, path):
+    def load_session(self, path, customer_name):
         try:
             with open(path, "r", encoding="utf-8") as f:
                 all_sessions = json.load(f)
@@ -104,12 +105,10 @@ class ShopModel:
                 all_sessions = []
         except Exception:
             all_sessions = []
-        # ищем сессию по customer_id или имени (если customer_id нет)
+        # ищем сессию по имени
         session = None
         for s in all_sessions:
-            if s.get("customer", {}).get("customer_id") == getattr(
-                self, "customer", None
-            ) and hasattr(self.customer, "customer_id"):
+            if s.get("customer", {}).get("name") == customer_name:
                 session = s
                 break
         if session is None:
@@ -125,8 +124,6 @@ class ShopModel:
         for item in session["cart"]:
             prod = next((p for p in self.products if p.name == item["name"]), None)
             if prod:
-                from copy import deepcopy
-
                 prod_copy = deepcopy(prod)
                 self.cart.add_item(prod_copy)
 
