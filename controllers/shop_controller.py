@@ -62,7 +62,10 @@ class ShopController:
                 self.view.prompt_int("Введите номер товара для добавления", default=1)
                 - 1
             )
-            product = self.model.products[idx]
+            try:
+                product = self.model.products[idx]
+            except IndexError:
+                raise InvalidInputError("Некорректный номер товара")
             if getattr(product, "requires_weighing", False):
                 weight = self.view.prompt_int(
                     f"Введите вес для {product.name} (кг, доступно: {product.quantity})",

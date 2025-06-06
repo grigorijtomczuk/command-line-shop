@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from models.payment import BonusPayment, CardPayment, CashPayment
+from models.payment import BonusPayment, CardPayment, CashPayment, Payment
 
 
 # Абстрактный класс фабрики
@@ -14,10 +14,10 @@ class PaymentFactory(ABC):
 class ConcretePaymentFactory(PaymentFactory):
     def create_payment(self, method):
         if method == "cash":
-            return CashPayment()
+            return Payment(CashPayment())
         elif method == "card":
-            return CardPayment()
+            return Payment(CardPayment())
         elif method == "bonuses":
-            return BonusPayment()
+            return Payment(BonusPayment())
         else:
             raise ValueError(f"Неизвестный способ оплаты: {method}")

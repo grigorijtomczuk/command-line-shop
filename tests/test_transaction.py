@@ -17,7 +17,7 @@ def test_transaction_success():
             requires_weighing=False,
         )
     )
-    customer = Customer("Test", cash=50, card=100)
+    customer = Customer(customer_id="0", name="Test", cash=50, card=100)
     transaction = Transaction(cart, customer)
     payments = [
         {"method": CashPayment(), "amount": 50},
@@ -40,7 +40,7 @@ def test_transaction_fail():
             requires_weighing=False,
         )
     )
-    customer = Customer("Test", cash=50, card=100)
+    customer = Customer(customer_id="0", name="Test", cash=50, card=100)
     transaction = Transaction(cart, customer)
     payments = [
         {"method": CashPayment(), "amount": 50},
