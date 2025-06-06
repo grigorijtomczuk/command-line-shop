@@ -13,6 +13,8 @@ from services.utils import load_products, load_services
 
 class ShopModel:
     __session_file_path = "data/sessions.json"
+    __products_file_path = "data/products.json"
+    __services_file_path = "data/services.json"
 
     def __init__(self, customer_name=None):
         self.products = load_products("data/products.json")
@@ -21,7 +23,7 @@ class ShopModel:
             self.load_session(self.__session_file_path, customer_name)
         except FileNotFoundError:
             self.customer = Customer(
-                str(uuid4()), customer_name, cash=200, card=500, bonuses=150
+                str(uuid4()), customer_name, cash=200.0, card=500.0, bonuses=150.0
             )
             self.cart = Cart()
         self.transaction = Transaction(self.cart, self.customer)
@@ -65,10 +67,6 @@ class ShopModel:
             json.dump(all_sessions, f, ensure_ascii=False, indent=2)
 
         # сохраняем актуальные остатки товаров и услуг в data/products.json и data/services.json
-
-        products_path = os.path.join("data", "products.json")
-        services_path = os.path.join("data", "services.json")
-
         # продукты
         products_data = [
             {
@@ -81,7 +79,7 @@ class ShopModel:
             }
             for p in self.products
         ]
-        with open(products_path, "w", encoding="utf-8") as f:
+        with open(self.__products_file_path, "w", encoding="utf-8") as f:
             json.dump(products_data, f, ensure_ascii=False, indent=2)
 
         # услуги
@@ -94,7 +92,7 @@ class ShopModel:
             }
             for s in self.services
         ]
-        with open(services_path, "w", encoding="utf-8") as f:
+        with open(self.__services_file_path, "w", encoding="utf-8") as f:
             json.dump(services_data, f, ensure_ascii=False, indent=2)
 
     def load_session(self, path, customer_name):

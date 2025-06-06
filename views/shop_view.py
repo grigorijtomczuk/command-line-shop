@@ -16,31 +16,36 @@ class ShopView:
     def prompt_str(self, prompt, default=None):
         from rich.prompt import Prompt
 
-        return Prompt.ask(prompt, default=default, show_default=default is not None)
+        return Prompt.ask(
+            prompt,
+            default=default,
+            show_default=default is not None,
+            case_sensitive=False,
+        )
 
     def prompt_action(self, prompt, choices):
         """Показать меню выбора действия."""
         from rich.prompt import Prompt
 
-        return Prompt.ask(prompt, choices=choices)
+        return Prompt.ask(prompt, choices=choices, case_sensitive=False)
 
     def prompt_int(self, prompt, default=1):
         """Запросить у пользователя целое число."""
         from rich.prompt import IntPrompt
 
-        return IntPrompt.ask(prompt, default=default)
+        return IntPrompt.ask(prompt, default=default, case_sensitive=False)
 
     def prompt_payment_method(self, prompt, choices):
         """Запросить способ оплаты."""
         from rich.prompt import Prompt
 
-        return Prompt.ask(prompt, choices=choices)
+        return Prompt.ask(prompt, choices=choices, case_sensitive=False)
 
     def prompt_payment_amount(self, prompt, default):
         """Запросить сумму оплаты (строка, может быть пустой)."""
         from rich.prompt import Prompt
 
-        return Prompt.ask(prompt, default=str(default))
+        return Prompt.ask(prompt, default=str(default), case_sensitive=False)
 
     def show_products(self, products: list[Product]):
         table = Table(title="Доступные товары", box=box.ROUNDED)

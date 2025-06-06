@@ -122,15 +122,23 @@ class ShopController:
                 "bonuses": self.model.customer.bonuses,
             }
             withdrawn = {"cash": 0, "card": 0, "bonuses": 0}
+            payment_ui_map = {
+                "Наличные": "cash",
+                "Карта": "card",
+                "Бонусы": "bonuses",
+                "Отмена": "cancel",
+            }
+            payment_choices = list(payment_ui_map.keys())
             while left > 0:
                 self.view.show_message(
                     f"[bold yellow]Осталось оплатить: {left} руб.[/bold yellow]"
                 )
-                method = self.view.prompt_payment_method(
-                    f"Способ оплаты (или 'отмена' для возврата в меню)",
-                    choices=["cash", "card", "bonuses", "отмена"],
+                ui_method = self.view.prompt_payment_method(
+                    f"Способ оплаты (или 'Отмена' для возврата в меню)",
+                    choices=payment_choices,
                 )
-                if method == "отмена":
+                method = payment_ui_map[ui_method]
+                if method == "cancel":
                     self.view.show_message(
                         "[yellow]Оплата отменена. Вы можете изменить корзину.[/yellow]"
                     )
@@ -138,15 +146,15 @@ class ShopController:
                 available = virtual_balance[method] - withdrawn[method]
                 if available <= 0:
                     self.view.show_message(
-                        f"[yellow]Недостаточно средств на {method}![/yellow]"
+                        f"[yellow]Недостаточно средств на {ui_method}![/yellow]"
                     )
                     continue
                 amount = min(left, available)
                 pay = self.view.prompt_payment_amount(
-                    f"Сколько оплатить {method}? (доступно: {available} руб., 0 — отмена)",
+                    f"Сколько оплатить {ui_method}? (доступно: {available} руб., 0 — отмена)",
                     default=amount,
                 )
-                if pay in ("0", "отмена"):
+                if pay in ("0", "отмена", "Отмена"):
                     self.view.show_message(
                         "[yellow]Оплата отменена. Вы можете изменить корзину.[/yellow]"
                     )
@@ -158,7 +166,7 @@ class ShopController:
                     continue
                 if pay <= 0 or pay > available or pay > left:
                     self.view.show_message(
-                        f"[red]Недостаточно средств на {method} или некорректная сумма![/red]"
+                        f"[red]Недостаточно средств на {ui_method} или некорректная сумма![/red]"
                     )
                     continue
                 withdrawn[method] += pay
